@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音の性質マスター ver.5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #f0f9ff;
+            touch-action: manipulation;
+        }
+        .btn-press {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-press:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 0 rgba(0,0,0,0.2);
+        }
+        .btn-disabled {
+            opacity: 0.6;
+            transform: translateY(4px);
+            box-shadow: none !important;
+            cursor: not-allowed;
+        }
+        .shadow-hard {
+            box-shadow: 0 4px 0 0 rgba(0,0,0,0.2);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .anim-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes comboPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5) rotate(-5deg); color: #f59e0b; }
+            100% { transform: scale(1); }
+        }
+        .anim-combo {
+            animation: comboPop 0.3s ease-out;
+        }
+
+        .correct-bg { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #14532d !important; }
+        .wrong-bg { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #7f1d1d !important; }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Red Sheet Logic */
+        .answer-text {
+            color: #ef4444; /* Red Text */
+            font-weight: bold;
+            transition: background-color 0.2s, color 0.2s;
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+        
+        .exp-text-target {
+            transition: background-color 0.2s, color 0.2s;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .red-sheet-active .answer-text {
+            background-color: #ef4444;
+            color: #ef4444; /* Hide */
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .red-sheet-active .exp-text-target {
+            background-color: #ef4444;
+            color: #ef4444 !important; /* Hide */
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .red-sheet-active .answer-text:active, 
+        .red-sheet-active .answer-text.revealed {
+            background-color: white;
+            color: #ef4444;
+        }
+
+        .red-sheet-active .exp-text-target:active,
+        .red-sheet-active .exp-text-target.revealed {
+            background-color: transparent;
+            color: #4b5563 !important; /* Original Gray */
+        }
+
+        /* Versus Mode Styles */
+        .p1-theme { background-color: #e0f2fe; }
+        .p2-theme { background-color: #ffe4e6; }
+        .timer-bar { transition: width 0.1s linear; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-400 to-indigo-500 p-4 transition-colors duration-500" id="main-body">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl bg-white/95 rounded-3xl shadow-2xl overflow-hidden relative min-h-[650px] flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-indigo-600 text-white p-4 text-center shadow-md z-10 relative flex justify-between items-center transition-colors duration-300" id="app-header">
+            <!-- Home Button -->
+            <button id="home-btn" onclick="showQuitConfirmation()" class="hidden bg-white/20 hover:bg-white/30 text-white p-2 rounded-lg transition text-sm font-bold flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                </svg>
+                <span class="hidden sm:inline">ホーム</span>
+            </button>
+
+            <h1 class="text-lg md:text-xl font-black tracking-wider flex-grow text-center" id="header-title">🔊 音の性質マスター ver.5</h1>
+            
+            <div class="w-16"></div> <!-- Spacer -->
+        </header>
+
+        <!-- Content Area -->
+        <main class="flex-grow relative p-4 md:p-6 flex flex-col items-center justify-center w-full">
+
+            <!-- 1. Start Screen -->
+            <div id="start-screen" class="w-full text-center space-y-6 anim-pop">
+                <div class="bg-blue-50 p-6 rounded-2xl border-4 border-blue-100">
+                    <h2 class="text-lg font-bold text-gray-700 mb-4">設定を選んでスタート！</h2>
+                    
+                    <!-- Difficulty Selection -->
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-500 font-bold mb-2">難易度</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="selectDifficulty('easy')" id="btn-diff-easy" class="diff-btn btn-press shadow-hard bg-gray-200 text-gray-500 py-2 rounded-xl font-bold border-b-4 border-gray-300 active:border-b-0">
+                                🐣 イージー
+                            </button>
+                            <button onclick="selectDifficulty('hard')" id="btn-diff-hard" class="diff-btn btn-press shadow-hard bg-gray-200 text-gray-500 py-2 rounded-xl font-bold border-b-4 border-gray-300 active:border-b-0">
+                                🔥 ハード
+                            </button>
+                            <button onclick="selectDifficulty('oni')" id="btn-diff-oni" class="diff-btn btn-press shadow-hard bg-gray-200 text-gray-500 py-2 rounded-xl font-bold border-b-4 border-gray-300 active:border-b-0">
+                                👹 鬼ハード
+                            </button>
+                        </div>
+                        <p id="diff-desc" class="text-xs text-gray-400 font-bold mt-2">難易度を選んでください</p>
+                    </div>
+
+                    <!-- Question Count Selection -->
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-500 font-bold mb-2">問題数</p>
+                        <div class="flex flex-wrap justify-center gap-2" id="q-count-container">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Max Score Display -->
+                    <div id="max-score-area" class="mb-6 pt-3 border-t border-gray-200 text-center">
+                        <p class="text-indigo-600 font-bold text-sm">
+                            🏆 ノーミス最高得点：<span id="max-score-val" class="text-xl font-black">--</span>点
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-3 w-full max-w-xs mx-auto">
+                        <button onclick="startGame()" id="btn-start-normal" disabled class="btn-press shadow-hard bg-gray-400 text-white py-4 rounded-2xl font-black text-xl border-b-4 border-gray-600 active:border-b-0 w-full cursor-not-allowed">
+                            設定を選んでね
+                        </button>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="showChallengeSettings()" class="btn-press shadow-hard bg-pink-500 text-white py-3 rounded-xl font-bold border-b-4 border-pink-700 active:border-b-0 hover:bg-pink-400 flex flex-col items-center justify-center leading-tight text-sm">
+                                <span class="text-lg">🔥</span> 連続正解<br>チャレンジ
+                            </button>
+                            <button onclick="showVersusSettings()" class="btn-press shadow-hard bg-orange-500 text-white py-3 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 hover:bg-orange-400 flex flex-col items-center justify-center leading-tight text-sm">
+                                <span class="text-lg">⚔️</span> 対戦モード<br>(2人 / 3人)
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2 mt-2">
+                             <button onclick="showStudyMode()" class="flex-1 btn-press shadow-hard bg-green-500 text-white py-3 rounded-xl font-bold border-b-4 border-green-700 active:border-b-0 hover:bg-green-400">
+                                📖 勉強モード
+                            </button>
+                            <button onclick="showRanking()" class="flex-1 btn-press shadow-hard bg-indigo-50 text-indigo-600 py-3 rounded-xl font-bold border-b-4 border-indigo-200 active:border-b-0 hover:bg-indigo-100">
+                                🏆 ランキング
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Game Screen (Solo & Challenge) -->
+            <div id="game-screen" class="hidden w-full h-full flex flex-col">
+                <!-- Info Bar -->
+                <div class="grid grid-cols-3 gap-2 mb-4 bg-gray-100 p-2 rounded-lg items-center text-center relative">
+                    <!-- Life Indicator -->
+                    <div id="life-container" class="absolute -top-3 right-2 bg-white px-2 py-1 rounded-full shadow-sm border border-gray-200 text-sm font-bold flex gap-1 items-center z-10">
+                        <span>❤️</span> <span id="life-count">∞</span>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold text-gray-400">タイム</span>
+                        <div class="font-mono text-xl font-bold text-gray-700 w-full" id="timer">0.00</div>
+                    </div>
+                    <div class="flex flex-col items-center border-x border-gray-300">
+                        <span class="text-xs font-bold text-gray-400" id="score-label">スコア</span>
+                        <div id="score-display" class="font-mono text-2xl font-black text-indigo-600">0</div>
+                    </div>
+                    <div class="flex flex-col items-center relative">
+                        <span class="text-xs font-bold text-gray-400" id="combo-label">コンボ</span>
+                        <div id="combo-display" class="font-black text-xl text-orange-400">0</div>
+                    </div>
+                </div>
+
+                <div class="text-right text-xs font-bold text-gray-400 mb-1 w-full px-2">
+                    <span id="game-progress-text">第 <span id="current-q-num">1</span> / <span id="total-q-num">10</span> 問</span>
+                </div>
+
+                <!-- Question -->
+                <div class="flex-grow flex items-center justify-center mb-6 relative">
+                    <div class="w-full">
+                        <div class="bg-white border-2 border-indigo-100 p-6 rounded-2xl shadow-sm mb-4 min-h-[120px] flex items-center justify-center text-center">
+                            <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 leading-relaxed">
+                                問題文
+                            </h2>
+                        </div>
+                    </div>
+                    
+                    <!-- Challenge Mode Combo Popup -->
+                    <div id="challenge-popup" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none w-full text-center">
+                        <div id="challenge-popup-text" class="inline-block"></div>
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div id="options-container" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <!-- Buttons generated by JS -->
+                </div>
+            </div>
+
+            <!-- 3. Result Screen -->
+            <div id="result-screen" class="hidden w-full text-center anim-pop">
+                <div class="mb-6">
+                    <div id="result-icon" class="text-6xl mb-2">🎉</div>
+                    <h2 id="result-title" class="text-3xl font-black text-gray-800 mb-2">結果発表！</h2>
+                    <p id="result-date" class="text-xs text-gray-400 font-bold mb-2">--</p>
+                    <p id="result-rank-msg" class="hidden text-sm font-black text-orange-500 bg-orange-100 py-1 px-3 rounded-full inline-block animate-bounce">🎉 ランクインしました！</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-inner border border-gray-200 mb-6 w-full max-w-sm mx-auto">
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-4 mb-4">
+                        <span class="text-gray-500 font-bold text-lg" id="result-main-label">最終スコア</span>
+                        <span id="result-score" class="text-4xl font-black text-indigo-600">0</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 font-bold" id="result-sub-label">クリアタイム</span>
+                        <span id="result-time" class="text-xl font-mono font-bold text-gray-600">0.00s</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-gray-500 font-bold">最大コンボ</span>
+                        <span id="result-max-combo" class="text-xl font-bold text-orange-500">0</span>
+                    </div>
+                </div>
+                
+                <!-- Hidden inputs for legacy compatibility -->
+                <div id="ranking-input-area" class="hidden">
+                    <input type="text" id="player-name">
+                </div>
+
+                <div class="space-y-3 max-w-xs mx-auto">
+                    <button onclick="retryGame()" class="btn-press shadow-hard bg-indigo-500 text-white py-3 px-8 rounded-xl font-bold border-b-4 border-indigo-700 active:border-b-0 w-full">
+                        もう一度遊ぶ
+                    </button>
+                    <button onclick="quitToHome()" class="btn-press shadow-hard bg-gray-500 text-white py-3 px-8 rounded-xl font-bold border-b-4 border-gray-700 active:border-b-0 w-full">
+                        ホームに戻る
+                    </button>
+                    <button onclick="showRanking()" class="block w-full text-gray-500 font-bold text-sm hover:text-gray-700 pt-2">
+                        ランキングを確認
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Ranking Modal Overlay -->
+            <div id="ranking-modal" class="hidden absolute inset-0 bg-white/95 z-50 flex flex-col p-6 rounded-3xl anim-pop">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-black text-indigo-700">🏆 ランキング</h2>
+                    <button onclick="closeRanking()" class="text-gray-400 hover:text-gray-600 font-bold text-2xl">×</button>
+                </div>
+                
+                <div class="flex gap-2 mb-2 justify-center">
+                    <button id="rank-tab-normal" onclick="switchRankingTab('normal')" class="px-4 py-1 rounded-full font-bold text-sm bg-indigo-600 text-white">通常</button>
+                    <button id="rank-tab-challenge" onclick="switchRankingTab('challenge')" class="px-4 py-1 rounded-full font-bold text-sm bg-gray-200 text-gray-500">チャレンジ</button>
+                </div>
+
+                <div class="flex gap-1 overflow-x-auto pb-2 mb-2 custom-scroll" id="ranking-tabs"></div>
+
+                <div class="flex-grow overflow-y-auto custom-scroll bg-gray-50 rounded-xl p-4 border border-gray-200">
+                    <table class="w-full text-left">
+                        <thead class="text-xs text-gray-400 border-b border-gray-200">
+                            <tr id="ranking-header-row">
+                                <th class="pb-2 pl-2 w-10">順位</th>
+                                <th class="pb-2">名前</th>
+                                <th class="pb-2 text-right">スコア</th>
+                                <th class="pb-2 text-right pr-2 text-[10px] w-16">タイム</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-list"></tbody>
+                    </table>
+                    <p id="no-rank-msg" class="text-center text-gray-400 mt-8 hidden">まだ記録がありません。<br>ハイスコアを目指そう！</p>
+                </div>
+                
+                <div class="flex gap-2 mt-4">
+                    <button onclick="closeRanking()" class="flex-1 py-3 bg-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-300">閉じる</button>
+                    <button onclick="quitToHome()" class="flex-1 py-3 bg-indigo-100 rounded-xl font-bold text-indigo-600 hover:bg-indigo-200 border border-indigo-200">🏠 ホームへ</button>
+                </div>
+            </div>
+
+            <!-- 5. Explanation Modal -->
+            <div id="explanation-modal" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-6 rounded-3xl bg-green-50/95 backdrop-blur-sm anim-pop">
+                <div class="w-full max-w-md text-center">
+                    <div class="text-6xl mb-4 animate-bounce" id="exp-icon">⭕</div>
+                    <h2 class="text-3xl font-black mb-4 tracking-widest text-green-600" id="exp-status">正解！</h2>
+                    
+                    <div class="bg-white p-6 rounded-2xl border-2 border-green-200 mb-6 text-left shadow-lg">
+                        <p class="text-xs font-bold text-gray-400 mb-1">正解</p>
+                        <p id="exp-correct-answer" class="text-xl font-bold text-green-600 mb-4 pb-4 border-b border-gray-200"></p>
+                        
+                        <p class="text-xs font-bold text-gray-400 mb-1">解説</p>
+                        <p id="exp-text" class="text-gray-700 leading-relaxed font-bold"></p>
+                    </div>
+                    
+                    <button id="btn-next-q" onclick="handleNextQuestion()" class="btn-press shadow-hard w-full py-4 rounded-xl font-bold text-xl text-white transition bg-green-500 border-b-4 border-green-700 active:border-b-0 hover:bg-green-400">
+                        次の問題へ ➡
+                    </button>
+                </div>
+            </div>
+
+            <!-- 6. Quit Confirmation Modal -->
+            <div id="quit-modal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm anim-pop">
+                <div class="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
+                    <h3 class="text-xl font-black text-gray-800 mb-2">ゲームをやめる？</h3>
+                    <p class="text-gray-500 mb-6 font-bold text-sm">今の記録は保存されません。</p>
+                    <div class="flex gap-3">
+                        <button onclick="resumeGame()" class="flex-1 py-3 rounded-xl font-bold bg-gray-200 text-gray-700 hover:bg-gray-300 transition">続ける</button>
+                        <button onclick="quitToHome()" class="flex-1 py-3 rounded-xl font-bold bg-red-500 text-white shadow-md border-b-4 border-red-700 active:border-b-0 active:translate-y-1 transition">やめる</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Study Mode Screen -->
+            <div id="study-screen" class="hidden w-full h-full flex flex-col anim-pop">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-black text-indigo-700">📖 勉強モード</h2>
+                    <button onclick="switchScreen('start')" class="text-sm font-bold text-gray-500 bg-gray-200 px-3 py-1 rounded-lg hover:bg-gray-300">閉じる</button>
+                </div>
+                <div class="mb-4 bg-red-50 p-3 rounded-xl border border-red-200 flex items-center justify-between">
+                    <span class="font-bold text-red-800 text-sm flex items-center gap-2"><span class="text-xl">🟥</span> 赤シート機能</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="red-sheet-toggle" class="sr-only peer" onchange="toggleRedSheet()" checked>
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                    </label>
+                </div>
+                <div id="study-list-container" class="flex-grow overflow-y-auto custom-scroll space-y-3 pb-4"></div>
+            </div>
+
+            <!-- 8. Versus Settings Screen -->
+            <div id="versus-settings-screen" class="hidden w-full text-center space-y-6 anim-pop">
+                <div class="bg-orange-50 p-6 rounded-2xl border-4 border-orange-100">
+                    <h2 class="text-xl font-black text-orange-700 mb-2">⚔️ 対戦設定</h2>
+                    <p class="text-sm text-gray-500 mb-4">参加人数と問題数を選んでください。<br>交互に答えて、間違いが少ない方の勝ち！</p>
+                    
+                    <div class="mb-6 flex justify-center gap-4">
+                        <button onclick="setVersusPlayerCount(2)" id="vp-btn-2" class="px-6 py-2 rounded-xl font-bold border-b-4 bg-blue-500 text-white border-blue-700 ring-2 ring-blue-300 active:scale-95 transition">2人</button>
+                        <button onclick="setVersusPlayerCount(3)" id="vp-btn-3" class="px-6 py-2 rounded-xl font-bold border-b-4 bg-gray-200 text-gray-500 border-gray-300 active:scale-95 transition">3人</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="startVersusGame(5)" class="btn-press shadow-hard bg-orange-500 text-white py-3 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 text-lg">
+                            各5問 <span class="text-sm font-normal opacity-80" id="vs-total-q-5">（計10問）</span>
+                        </button>
+                        <button onclick="startVersusGame(10)" class="btn-press shadow-hard bg-orange-500 text-white py-3 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 text-lg">
+                            各10問 <span class="text-sm font-normal opacity-80" id="vs-total-q-10">（計20問）</span>
+                        </button>
+                        <button onclick="startVersusGame(15)" class="btn-press shadow-hard bg-orange-500 text-white py-3 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 text-lg">
+                            各15問 <span class="text-sm font-normal opacity-80" id="vs-total-q-15">（計30問）</span>
+                        </button>
+                    </div>
+                </div>
+                <button onclick="switchScreen('start')" class="text-gray-500 font-bold hover:underline">戻る</button>
+            </div>
+
+            <!-- 9. Versus Game Screen -->
+            <div id="versus-game-screen" class="hidden w-full h-full flex flex-col">
+                <div class="w-full h-4 bg-gray-200 rounded-full mb-4 overflow-hidden relative">
+                    <div id="versus-time-bar" class="h-full bg-orange-500 timer-bar w-full"></div>
+                </div>
+                <div class="flex justify-between items-center mb-2 px-1 text-xs sm:text-sm">
+                    <span id="p1-indicator" class="font-black text-blue-600 px-2 py-1 rounded-full bg-blue-100 opacity-50">P1</span>
+                    <span id="p2-indicator" class="font-black text-rose-600 px-2 py-1 rounded-full bg-rose-100 opacity-50">P2</span>
+                    <span id="p3-indicator" class="font-black text-emerald-600 px-2 py-1 rounded-full bg-emerald-100 opacity-50 hidden">P3</span>
+                    <div class="flex flex-col items-center ml-auto">
+                        <span class="font-bold text-gray-400 text-xs">Turn</span>
+                        <span id="versus-turn-indicator" class="font-bold text-indigo-500">1/10</span>
+                    </div>
+                </div>
+                <div class="flex-grow flex items-center justify-center mb-6 relative">
+                    <div class="w-full">
+                        <div class="bg-white/90 border-2 border-gray-200 p-6 rounded-2xl shadow-sm mb-4 min-h-[140px] flex items-center justify-center text-center">
+                            <h2 id="versus-question-text" class="text-xl md:text-2xl font-bold text-gray-800 leading-relaxed">問題</h2>
+                        </div>
+                    </div>
+                    <div id="versus-popup" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none w-full text-center">
+                        <div id="versus-popup-text" class="inline-block"></div>
+                    </div>
+                </div>
+                <div id="versus-options-container" class="grid grid-cols-1 gap-3 md:grid-cols-2"></div>
+            </div>
+
+            <!-- 10. Versus Result Screen -->
+            <div id="versus-result-screen" class="hidden w-full text-center anim-pop">
+                <div class="mb-6">
+                    <div class="text-6xl mb-4">👑</div>
+                    <h2 class="text-xl font-bold text-gray-500 mb-1">WINNER</h2>
+                    <h1 id="versus-winner-name" class="text-4xl font-black text-gray-800 mb-4">Player 1</h1>
+                    <p id="versus-result-date" class="text-xs text-gray-400 font-bold mb-4">2026/1/12 10:00</p>
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-6">
+                        <table class="w-full text-sm font-bold text-gray-700">
+                            <thead>
+                                <tr class="text-gray-400 border-b border-gray-200">
+                                    <th class="pb-2 text-left">Player</th>
+                                    <th class="pb-2">ミス</th>
+                                    <th class="pb-2">タイム</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-2 text-blue-600 text-left">Player 1</td>
+                                    <td class="py-2" id="res-p1-mistake">0</td>
+                                    <td class="py-2 font-mono" id="res-p1-time">0.00s</td>
+                                </tr>
+                                <tr class="border-b border-gray-100">
+                                    <td class="py-2 text-rose-600 text-left">Player 2</td>
+                                    <td class="py-2" id="res-p2-mistake">0</td>
+                                    <td class="py-2 font-mono" id="res-p2-time">0.00s</td>
+                                </tr>
+                                <tr id="res-row-p3" class="hidden">
+                                    <td class="py-2 text-emerald-600 text-left">Player 3</td>
+                                    <td class="py-2" id="res-p3-mistake">0</td>
+                                    <td class="py-2 font-mono" id="res-p3-time">0.00s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p id="versus-win-reason" class="text-xs text-orange-500 mt-3 font-bold text-center"></p>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <button onclick="showVersusSettings()" class="btn-press shadow-hard bg-orange-500 text-white py-3 px-8 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 w-full max-w-xs mx-auto">もう一度対戦</button>
+                    <button onclick="switchScreen('start')" class="block w-full text-gray-500 font-bold text-sm hover:text-gray-700">ホームに戻る</button>
+                </div>
+            </div>
+
+            <!-- 11. Challenge Settings Screen -->
+            <div id="challenge-settings-screen" class="hidden w-full text-center space-y-6 anim-pop">
+                <div class="bg-pink-50 p-6 rounded-2xl border-4 border-pink-100">
+                    <h2 class="text-xl font-black text-pink-700 mb-2">🔥 連続正解チャレンジ</h2>
+                    <p class="text-sm text-gray-500 mb-6">制限時間内に何問連続で正解できるか？<br>間違えたら0からやり直し！</p>
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="startChallengeGame(1)" class="btn-press shadow-hard bg-pink-500 text-white py-3 rounded-xl font-bold border-b-4 border-pink-700 active:border-b-0 text-lg">⏱️ 1分 <span class="text-sm font-normal opacity-80">（サクッと）</span></button>
+                        <button onclick="startChallengeGame(2)" class="btn-press shadow-hard bg-purple-500 text-white py-3 rounded-xl font-bold border-b-4 border-purple-700 active:border-b-0 text-lg">⏱️ 2分 <span class="text-sm font-normal opacity-80">（じっくり）</span></button>
+                        <button onclick="startChallengeGame(3)" class="btn-press shadow-hard bg-indigo-500 text-white py-3 rounded-xl font-bold border-b-4 border-indigo-700 active:border-b-0 text-lg">⏱️ 3分 <span class="text-sm font-normal opacity-80">（限界へ）</span></button>
+                    </div>
+                </div>
+                <button onclick="switchScreen('start')" class="text-gray-500 font-bold hover:underline">戻る</button>
+            </div>
+
+            <!-- 12. Versus Ready Modal -->
+            <div id="versus-ready-modal" class="hidden absolute inset-0 bg-white/95 z-50 flex flex-col items-center justify-center text-center p-6 rounded-3xl cursor-pointer" onclick="startVersusQuestion()">
+                <div class="mb-6 animate-bounce text-6xl">👇</div>
+                <h2 id="versus-ready-player" class="text-3xl font-black mb-4 text-blue-600">Player 1</h2>
+                <p class="text-xl font-bold text-gray-700 mb-8">の番です</p>
+                <p class="text-sm text-gray-400 bg-gray-100 px-4 py-2 rounded-full">画面をタップしてスタート！</p>
+            </div>
+
+        </main>
+    </div>
+
+<script>
+/* --- Data: 30 Questions --- */
+const allQuestions = [
+    { q: "音が発生している物体は、どのような状態になっているか？", a: "振動している", options: ["回転している", "熱くなっている", "光っている"], exp: "音は物体が震える（振動する）ことによって発生します。この震えが空気に伝わります。" },
+    { q: "音を発生している物体のことを何というか？", a: "音源", options: ["電源", "震源", "光源"], exp: "音のもとになる物体を「音源（または発音体）」といいます。声を出している喉や、叩いた太鼓などが音源です。" },
+    { q: "音が空気中を伝わるとき、空気はどのように伝わるか？", a: "波として伝わる", options: ["風として伝わる", "直線で飛んでいく", "電流として伝わる"], exp: "空気の濃い部分と薄い部分が次々と伝わっていく「波（音波）」として伝わります。" },
+    { q: "音が伝わらない場所はどこか？", a: "真空中", options: ["水中", "金属の中", "木の中"], exp: "音を伝える物質（媒質）がない真空中では、音は伝わりません。宇宙空間では音は聞こえません。" },
+    { q: "空気中を伝わる音の速さは、およそ毎秒何mか？", a: "約340m", options: ["約30万km", "約100m", "約1500m"], exp: "気温15℃のとき、音の速さは約340m/sです。光の速さ（毎秒30万km）に比べてとても遅いです。" },
+    { q: "光の速さと音の速さ、どちらが速いか？", a: "光の速さ", options: ["音の速さ", "同じ", "季節による"], exp: "光は毎秒約30万kmと桁違いに速いです。だから花火は光ってから遅れて音が聞こえます。" },
+    { q: "花火が見えてから音が聞こえるまで時間がかかる理由は？", a: "光の方が音より速いから", options: ["音の方が光より速いから", "風が吹いているから", "花火が遠いと音が小さくなるから"], exp: "光は一瞬で届きますが、音は1km進むのに約3秒かかります。この差で時間がずれます。" },
+    { q: "音の大小は何によって決まるか？", a: "振幅", options: ["振動数", "音色", "周波数"], exp: "振動の幅（振幅）が大きいほど、音は大きくなります。太鼓を強く叩くと振幅が大きくなり、大きな音が出ます。" },
+    { q: "音の高低は何によって決まるか？", a: "振動数", options: ["振幅", "音の大きさ", "波の形"], exp: "1秒間に振動する回数（振動数）が多いほど、高い音になります。" },
+    { q: "振幅が大きいほど、音はどうなるか？", a: "大きくなる", options: ["高くなる", "小さくなる", "低くなる"], exp: "振幅は音の「大きさ」に関係します。振幅が大きい＝大きな音です。" },
+    { q: "振動数が多いほど、音はどうなるか？", a: "高くなる", options: ["大きくなる", "低くなる", "小さくなる"], exp: "振動数は音の「高さ」に関係します。振動数が多い＝高い音です。" },
+    { q: "振動数の単位は何か？", a: "ヘルツ(Hz)", options: ["デシベル(dB)", "メートル(m)", "アンペア(A)"], exp: "1秒間に振動する回数をヘルツ(Hz)という単位で表します。" },
+    { q: "1秒間に物体が振動する回数のことを何というか？", a: "振動数", options: ["振幅", "回転数", "波長"], exp: "これが振動数の定義です。単位はヘルツ(Hz)です。" },
+    { q: "モノコードの弦を強くはじくと、音はどうなるか？", a: "大きくなる", options: ["高くなる", "小さくなる", "低くなる"], exp: "強くはじくと、弦の揺れ幅（振幅）が大きくなるため、音は大きくなります。高さは変わりません。" },
+    { q: "モノコードの弦の長さを短くすると、音はどうなるか？", a: "高くなる", options: ["大きくなる", "低くなる", "小さくなる"], exp: "弦が短いほど、速く振動できるので振動数が増え、音は高くなります。" },
+    { q: "モノコードの弦を強く張ると、音はどうなるか？", a: "高くなる", options: ["大きくなる", "低くなる", "小さくなる"], exp: "弦をピンと強く張ると、振動しやすくなり振動数が増えるため、音は高くなります。" },
+    { q: "太い弦と細い弦、同じ強さで張ったとき低い音が出るのは？", a: "太い弦", options: ["細い弦", "変わらない", "長さによる"], exp: "太い弦（重い弦）は振動しにくいため、振動数が少なくなり、低い音が出ます。" },
+    { q: "オシロスコープで見たとき、波の山が高いほど音はどうなるか？", a: "大きい", options: ["高い", "小さい", "低い"], exp: "波の山の高さは「振幅」を表します。山が高いほど振幅が大きく、大きな音です。" },
+    { q: "オシロスコープで見たとき、波の数（密度）が多いほど音はどうなるか？", a: "高い", options: ["大きい", "低い", "小さい"], exp: "横軸を時間としたとき、波の数が多いということは振動数が多いことを意味し、高い音になります。" },
+    { q: "人が聞くことのできない非常に高い音を何というか？", a: "超音波", options: ["低周波", "電磁波", "衝撃波"], exp: "人間の耳には聞こえない、およそ20,000Hz以上の高い音を超音波といいます。" },
+    { q: "水の中で音は伝わるか？", a: "伝わる", options: ["伝わらない", "少しだけ伝わる", "泡になる"], exp: "音は気体だけでなく、液体（水）や固体（金属など）の中でも伝わります。水中では空気中より速く伝わります。" },
+    { q: "糸電話で音が伝わるのは、糸がどうなっているからか？", a: "振動しているから", options: ["電気を通すから", "空洞だから", "短かいから"], exp: "声の振動がコップの底を揺らし、それが糸を振動させて相手に伝わります。" },
+    { q: "山に向かって叫ぶと、遅れて音が返ってくる現象を何というか？", a: "やまびこ", options: ["共鳴", "吸収", "屈折"], exp: "音が山などの障害物に当たって「反射」して戻ってくる現象です。" },
+    { q: "音源から340m離れた場所に音が届くのにかかる時間は？", a: "1秒", options: ["0.1秒", "3.4秒", "10秒"], exp: "音の速さは約340m/sなので、340m進むのにはちょうど1秒かかります。" },
+    { q: "雷が光ってから3秒後に音が聞こえた。雷までの距離はおよそ？", a: "約1000m", options: ["約340m", "約3000m", "約100m"], exp: "340m/s × 3s = 1020m なので、およそ1000m（1km）です。" },
+    { q: "ギターの弦を押さえる場所を変えると変わるものは？", a: "音の高さ", options: ["音の大きさ", "音の速さ", "音色"], exp: "押さえる場所を変えると、振動する弦の長さが変わるため、音の高さが変わります。" },
+    { q: "おんさを叩いて音を出し、水面につけるとどうなるか？", a: "水しぶきが上がる", options: ["何も起きない", "水が凍る", "水が沸騰する"], exp: "おんさが激しく振動しているため、水面を叩いて水しぶきが上がります。" },
+    { q: "コンピュータで音の波形を見る装置を何というか？", a: "オシロスコープ", options: ["マイクロスコープ", "テレスコープ", "ペリスコープ"], exp: "音を電気信号に変えて、画面上で波の形として見ることができる装置です。" },
+    { q: "水中での音の速さは、空気中と比べてどうなるか？", a: "速くなる", options: ["遅くなる", "変わらない", "聞こえなくなる"], exp: "音は粒子が詰まっているほど速く伝わります。水は空気より密度が高いため、音は約4倍以上の速さ（約1500m/s）で伝わります。" },
+    { q: "一般的に、男性の声より女性の声の方が高いのはなぜか？", a: "声帯の振動数が多いから", options: ["声帯の振幅が大きいから", "肺活量が小さいから", "口が小さいから"], exp: "女性の声帯は男性より短く軽いため、速く振動しやすく、振動数が多くなるため高い声になります。" }
+];
+
+/* --- Global State --- */
+let gameState = {
+    mode: 'normal',
+    difficulty: null,
+    qCount: null,
+    lives: Infinity,
+    maxLives: Infinity,
+    timeLimit: 0,
+    questions: [],
+    currentIndex: 0,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    startTime: 0,
+    elapsedTime: 0,
+    timerInterval: null,
+    isPaused: false,
+    isInputBlocked: false
+};
+
+// Versus Mode State
+let versusState = {
+    isActive: false,
+    playerCount: 2, 
+    qCountPerPlayer: 5,
+    totalTurns: 10,
+    currentPlayer: 1, 
+    timeLimit: 10,
+    timer: null,
+    remainingTime: 0,
+    currentTurn: 0,
+    currentQuestion: null,
+    turnStartTime: 0,
+    questionDeck: [],
+    p1Stats: { mistakes: 0, totalTime: 0 },
+    p2Stats: { mistakes: 0, totalTime: 0 },
+    p3Stats: { mistakes: 0, totalTime: 0 },
+    isInputBlocked: false
+};
+
+/* --- Elements --- */
+const screens = {
+    start: document.getElementById('start-screen'),
+    game: document.getElementById('game-screen'),
+    result: document.getElementById('result-screen'),
+    ranking: document.getElementById('ranking-modal'),
+    explanation: document.getElementById('explanation-modal'),
+    quit: document.getElementById('quit-modal'),
+    study: document.getElementById('study-screen'),
+    versusSettings: document.getElementById('versus-settings-screen'),
+    versusGame: document.getElementById('versus-game-screen'),
+    versusResult: document.getElementById('versus-result-screen'),
+    challengeSettings: document.getElementById('challenge-settings-screen'),
+    versusReady: document.getElementById('versus-ready-modal')
+};
+
+const ui = {
+    qCountContainer: document.getElementById('q-count-container'),
+    timer: document.getElementById('timer'),
+    currentQNum: document.getElementById('current-q-num'),
+    totalQNum: document.getElementById('total-q-num'),
+    questionText: document.getElementById('question-text'),
+    optionsContainer: document.getElementById('options-container'),
+    score: document.getElementById('score-display'),
+    scoreLabel: document.getElementById('score-label'),
+    combo: document.getElementById('combo-display'),
+    comboLabel: document.getElementById('combo-label'),
+    gameProgressText: document.getElementById('game-progress-text'),
+    lifeContainer: document.getElementById('life-container'),
+    lifeCount: document.getElementById('life-count'),
+    // Difficulty Btns
+    btnDiffEasy: document.getElementById('btn-diff-easy'),
+    btnDiffHard: document.getElementById('btn-diff-hard'),
+    btnDiffOni: document.getElementById('btn-diff-oni'),
+    diffDesc: document.getElementById('diff-desc'),
+    // Start Btn (Normal)
+    btnStartNormal: document.getElementById('btn-start-normal'),
+    // Result
+    resultScore: document.getElementById('result-score'),
+    resultMainLabel: document.getElementById('result-main-label'),
+    resultSubLabel: document.getElementById('result-sub-label'),
+    resultTime: document.getElementById('result-time'),
+    resultMaxCombo: document.getElementById('result-max-combo'),
+    resultDate: document.getElementById('result-date'),
+    resultTitle: document.getElementById('result-title'),
+    resultIcon: document.getElementById('result-icon'),
+    resultRankMsg: document.getElementById('result-rank-msg'),
+    // Explanation
+    expIcon: document.getElementById('exp-icon'),
+    expStatus: document.getElementById('exp-status'),
+    expCorrect: document.getElementById('exp-correct-answer'),
+    expText: document.getElementById('exp-text'),
+    btnNextQ: document.getElementById('btn-next-q'),
+    homeBtn: document.getElementById('home-btn'),
+    // Study
+    studyList: document.getElementById('study-list-container'),
+    redSheetToggle: document.getElementById('red-sheet-toggle'),
+    // Max Score
+    maxScoreVal: document.getElementById('max-score-val'),
+    // Versus UI
+    p1Ind: document.getElementById('p1-indicator'),
+    p2Ind: document.getElementById('p2-indicator'),
+    p3Ind: document.getElementById('p3-indicator'),
+    vQuestion: document.getElementById('versus-question-text'),
+    vOptions: document.getElementById('versus-options-container'),
+    vTimeBar: document.getElementById('versus-time-bar'),
+    vWinner: document.getElementById('versus-winner-name'),
+    vWinReason: document.getElementById('versus-win-reason'),
+    vTurns: document.getElementById('versus-total-turns'),
+    vTurnInd: document.getElementById('versus-turn-indicator'),
+    vResultDate: document.getElementById('versus-result-date'),
+    vResP1Mistake: document.getElementById('res-p1-mistake'),
+    vResP1Time: document.getElementById('res-p1-time'),
+    vResP2Mistake: document.getElementById('res-p2-mistake'),
+    vResP2Time: document.getElementById('res-p2-time'),
+    vResP3Mistake: document.getElementById('res-p3-mistake'),
+    vResP3Time: document.getElementById('res-p3-time'),
+    vResRowP3: document.getElementById('res-row-p3'),
+    vPopup: document.getElementById('versus-popup'),
+    vPopupText: document.getElementById('versus-popup-text'),
+    vReadyPlayer: document.getElementById('versus-ready-player'),
+    // Player Count Btns
+    vpBtn2: document.getElementById('vp-btn-2'),
+    vpBtn3: document.getElementById('vp-btn-3'),
+    vsTotalQ5: document.getElementById('vs-total-q-5'),
+    vsTotalQ10: document.getElementById('vs-total-q-10'),
+    vsTotalQ15: document.getElementById('vs-total-q-15'),
+    
+    mainBody: document.getElementById('main-body'),
+    header: document.getElementById('app-header'),
+    headerTitle: document.getElementById('header-title'),
+    // Ranking Tabs
+    rankTabNormal: document.getElementById('rank-tab-normal'),
+    rankTabChallenge: document.getElementById('rank-tab-challenge'),
+    rankHeader: document.getElementById('ranking-header-row'),
+    // Challenge Popup
+    challengePopup: document.getElementById('challenge-popup'),
+    challengePopupText: document.getElementById('challenge-popup-text')
+};
+
+/* --- Functions --- */
+function init() {
+    [5, 10, 15, 20, 25, 30].forEach(count => {
+        const btn = document.createElement('button');
+        btn.className = 'q-count-btn w-10 h-10 rounded-lg font-bold border-2 bg-white border-gray-200 text-gray-500 transition hover:bg-gray-50';
+        btn.textContent = count;
+        btn.onclick = () => selectQCount(count, btn);
+        ui.qCountContainer.appendChild(btn);
+    });
+    
+    setVersusPlayerCount(2); 
+    resetSelectionUI();
+}
+
+function resetSelectionUI() {
+    gameState.difficulty = null;
+    gameState.qCount = null;
+    
+    [ui.btnDiffEasy, ui.btnDiffHard, ui.btnDiffOni].forEach(btn => {
+        btn.className = "diff-btn btn-press shadow-hard bg-gray-200 text-gray-500 py-2 rounded-xl font-bold border-b-4 border-gray-300 active:border-b-0";
+    });
+    ui.diffDesc.textContent = "難易度を選んでください";
+    ui.diffDesc.className = "text-xs text-gray-400 font-bold mt-2";
+
+    document.querySelectorAll('.q-count-btn').forEach(b => {
+        b.className = 'q-count-btn w-10 h-10 rounded-lg font-bold border-2 bg-white border-gray-200 text-gray-500 transition hover:bg-gray-50';
+    });
+
+    ui.maxScoreVal.textContent = "--";
+    updateStartButtonState();
+}
+
+function updateStartButtonState() {
+    const btn = ui.btnStartNormal;
+    if (gameState.difficulty && gameState.qCount) {
+        btn.disabled = false;
+        btn.classList.remove('bg-gray-400', 'border-gray-600', 'cursor-not-allowed');
+        btn.classList.add('bg-blue-500', 'border-blue-700', 'hover:bg-blue-400', 'shadow-hard', 'btn-press');
+        btn.innerHTML = "スタート！";
+    } else {
+        btn.disabled = true;
+        btn.classList.add('bg-gray-400', 'border-gray-600', 'cursor-not-allowed');
+        btn.classList.remove('bg-blue-500', 'border-blue-700', 'hover:bg-blue-400', 'shadow-hard', 'btn-press');
+        btn.innerHTML = "設定を選んでね";
+    }
+}
+
+function selectDifficulty(diff) {
+    gameState.difficulty = diff;
+    
+    [ui.btnDiffEasy, ui.btnDiffHard, ui.btnDiffOni].forEach(btn => {
+        btn.className = "diff-btn btn-press shadow-hard bg-gray-200 text-gray-500 py-2 rounded-xl font-bold border-b-4 border-gray-300 active:border-b-0";
+    });
+
+    if (diff === 'easy') {
+        ui.btnDiffEasy.className = "diff-btn btn-press shadow-hard bg-green-500 text-white py-2 rounded-xl font-bold border-b-4 border-green-700 active:border-b-0 ring-4 ring-offset-2 ring-green-400";
+        ui.diffDesc.textContent = "間違えてもゲームオーバーになりません";
+        ui.diffDesc.className = "text-xs text-green-600 font-bold mt-2";
+    } else if (diff === 'hard') {
+        ui.btnDiffHard.className = "diff-btn btn-press shadow-hard bg-orange-500 text-white py-2 rounded-xl font-bold border-b-4 border-orange-700 active:border-b-0 ring-4 ring-offset-2 ring-orange-400";
+        ui.diffDesc.textContent = "3回間違えるとゲームオーバー！";
+        ui.diffDesc.className = "text-xs text-orange-600 font-bold mt-2";
+    } else {
+        ui.btnDiffOni.className = "diff-btn btn-press shadow-hard bg-purple-600 text-white py-2 rounded-xl font-bold border-b-4 border-purple-800 active:border-b-0 ring-4 ring-offset-2 ring-purple-400";
+        ui.diffDesc.textContent = "1回ミスで即終了。緊張感MAX！";
+        ui.diffDesc.className = "text-xs text-purple-600 font-bold mt-2";
+    }
+    updateStartButtonState();
+}
+
+function selectQCount(count, btnElement) {
+    gameState.qCount = count;
+    document.querySelectorAll('.q-count-btn').forEach(b => {
+        b.className = 'q-count-btn w-10 h-10 rounded-lg font-bold border-2 bg-white border-gray-200 text-gray-500 transition hover:bg-gray-50';
+    });
+    btnElement.className = 'q-count-btn w-10 h-10 rounded-lg font-bold border-2 bg-blue-100 border-blue-500 text-blue-700 shadow-sm transform scale-110';
+    
+    updateMaxScoreDisplay(count);
+    updateStartButtonState();
+}
+
+function updateMaxScoreDisplay(count) {
+    if (!count) {
+        ui.maxScoreVal.textContent = "--";
+        return;
+    }
+    const maxScore = (10 * count) + (5 * count * (count - 1) / 2);
+    ui.maxScoreVal.textContent = maxScore;
+}
+
+function getCurrentDateTime() {
+    const now = new Date();
+    return now.toLocaleString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+}
+
+function startGame() {
+    startNormalGame();
+}
+
+function startNormalGame() {
+    clearInterval(gameState.timerInterval);
+    clearInterval(versusState.timer);
+    
+    gameState.mode = 'normal';
+    gameState.isPaused = false;
+    gameState.isInputBlocked = false; 
+    gameState.elapsedTime = 0;
+    
+    versusState.isActive = false;
+    
+    const shuffledAll = [...allQuestions].sort(() => 0.5 - Math.random());
+    gameState.questions = shuffledAll.slice(0, gameState.qCount);
+    
+    gameState.currentIndex = 0;
+    gameState.score = 0;
+    gameState.combo = 0;
+    gameState.maxCombo = 0;
+
+    if (gameState.difficulty === 'easy') {
+        gameState.maxLives = Infinity;
+        gameState.lives = Infinity;
+    } else if (gameState.difficulty === 'hard') {
+        gameState.maxLives = 3;
+        gameState.lives = 3;
+    } else { 
+        gameState.maxLives = 1;
+        gameState.lives = 1;
+    }
+    
+    ui.scoreLabel.textContent = "スコア";
+    ui.comboLabel.textContent = "コンボ";
+    ui.gameProgressText.innerHTML = `第 <span id="current-q-num">1</span> / <span id="total-q-num">${gameState.qCount}</span> 問`;
+    ui.score.textContent = "0";
+    ui.combo.textContent = "0";
+    ui.homeBtn.classList.remove('hidden');
+    
+    updateLifeUI();
+    resetTheme(); 
+    switchScreen('game');
+    startTimer();
+    showQuestion();
+}
+
+function updateLifeUI() {
+    if (gameState.difficulty === 'easy') {
+        ui.lifeContainer.classList.add('hidden');
+    } else {
+        ui.lifeContainer.classList.remove('hidden');
+        ui.lifeCount.textContent = gameState.lives;
+        if (gameState.lives === 1) {
+            ui.lifeCount.className = "text-red-500 font-black animate-pulse";
+        } else {
+            ui.lifeCount.className = "text-gray-700";
+        }
+    }
+}
+
+function showChallengeSettings() {
+    switchScreen('challenge-settings');
+    ui.homeBtn.classList.add('hidden');
+}
+
+function startChallengeGame(minutes) {
+    clearInterval(gameState.timerInterval);
+    clearInterval(versusState.timer);
+    
+    gameState.mode = 'challenge';
+    gameState.isPaused = false;
+    gameState.isInputBlocked = false; 
+    gameState.elapsedTime = 0;
+    
+    gameState.timeLimit = minutes * 60; 
+    versusState.isActive = false;
+    
+    gameState.questions = [...allQuestions].sort(() => 0.5 - Math.random());
+    
+    gameState.currentIndex = 0;
+    gameState.score = 0; 
+    gameState.combo = 0;
+    gameState.maxCombo = 0;
+    
+    ui.scoreLabel.textContent = "最大連正";
+    ui.comboLabel.textContent = "現在連正";
+    ui.score.textContent = "0";
+    ui.combo.textContent = "0";
+    ui.gameProgressText.innerHTML = "連続正解チャレンジ中！";
+    ui.homeBtn.classList.remove('hidden');
+    ui.lifeContainer.classList.add('hidden'); 
+    
+    resetTheme();
+    ui.mainBody.classList.remove('bg-gradient-to-br', 'from-blue-400', 'to-indigo-500');
+    ui.mainBody.classList.add('bg-pink-100');
+    ui.header.classList.remove('bg-indigo-600');
+    ui.header.classList.add('bg-pink-600');
+
+    switchScreen('game');
+    startTimerDown();
+    showQuestion();
+}
+
+function showChallengePopup(text, isReset) {
+    const popup = ui.challengePopup;
+    const popupText = ui.challengePopupText;
+    
+    popupText.textContent = text;
+    
+    if (isReset) {
+         popupText.innerHTML = '<span class="text-6xl">😢</span><br>Reset...';
+         popupText.className = "inline-block text-center text-gray-600 font-black bg-white/95 p-6 rounded-3xl shadow-2xl border-4 border-gray-300 anim-pop text-4xl";
+    } else {
+         popupText.textContent = text;
+         popupText.className = "inline-block text-5xl md:text-7xl font-black text-yellow-500 drop-shadow-lg tracking-wider bg-white/90 px-8 py-4 rounded-3xl border-4 border-yellow-300 anim-pop";
+    }
+
+    popup.classList.remove('hidden');
+    setTimeout(() => {
+        popup.classList.add('hidden');
+    }, 800);
+}
+
+function startTimer() {
+    gameState.startTime = Date.now();
+    gameState.timerInterval = setInterval(updateTimerDisplay, 50);
+}
+
+function startTimerDown() {
+    gameState.startTime = Date.now(); 
+    gameState.timerInterval = setInterval(updateTimerDisplayDown, 50);
+}
+
+function updateTimerDisplay() {
+    if(!gameState.isPaused) {
+        const now = Date.now();
+        const diff = (now - gameState.startTime) / 1000 + gameState.elapsedTime;
+        ui.timer.textContent = diff.toFixed(2);
+    }
+}
+
+function updateTimerDisplayDown() {
+    if(!gameState.isPaused) {
+        const now = Date.now();
+        const elapsed = (now - gameState.startTime) / 1000;
+        const remaining = Math.max(0, gameState.timeLimit - elapsed);
+        
+        ui.timer.textContent = remaining.toFixed(2);
+        
+        if (remaining <= 0) {
+            endGame();
+        }
+    }
+}
+
+function pauseTimer() {
+    gameState.isPaused = true;
+    if (gameState.mode === 'normal') {
+        gameState.elapsedTime += (Date.now() - gameState.startTime) / 1000;
+    } else {
+        gameState.elapsedTime = (Date.now() - gameState.startTime); 
+    }
+    clearInterval(gameState.timerInterval);
+}
+
+function resumeTimer() {
+    gameState.isPaused = false;
+    if (gameState.mode === 'normal') {
+        gameState.startTime = Date.now();
+        gameState.timerInterval = setInterval(updateTimerDisplay, 50);
+    } else {
+        gameState.startTime = Date.now() - gameState.elapsedTime;
+        gameState.timerInterval = setInterval(updateTimerDisplayDown, 50);
+    }
+}
+
+function showQuitConfirmation() {
+    if(versusState.isActive) {
+        clearInterval(versusState.timer);
+    } else {
+        pauseTimer();
+    }
+    screens.quit.classList.remove('hidden');
+}
+
+function resumeGame() {
+    screens.quit.classList.add('hidden');
+    if(versusState.isActive) {
+        startVersusTimer();
+    } else {
+        resumeTimer();
+    }
+}
+
+function quitToHome() {
+    screens.quit.classList.add('hidden');
+    screens.ranking.classList.add('hidden'); 
+    clearInterval(gameState.timerInterval);
+    clearInterval(versusState.timer);
+    
+    resetTheme();
+    switchScreen('start');
+    resetSelectionUI();
+}
+
+function showQuestion() {
+    gameState.isInputBlocked = true;
+    setTimeout(() => {
+        gameState.isInputBlocked = false;
+    }, 500); 
+
+    if (gameState.mode === 'challenge' && gameState.currentIndex >= gameState.questions.length) {
+        const moreQs = [...allQuestions].sort(() => 0.5 - Math.random());
+        gameState.questions = gameState.questions.concat(moreQs);
+    }
+
+    const q = gameState.questions[gameState.currentIndex];
+    
+    if (gameState.mode === 'normal') {
+        document.getElementById('current-q-num').textContent = gameState.currentIndex + 1;
+    }
+    
+    ui.questionText.textContent = q.q;
+
+    const options = [q.a, ...q.options];
+    const shuffledOptions = options.sort(() => 0.5 - Math.random());
+
+    ui.optionsContainer.innerHTML = '';
+    shuffledOptions.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.className = "btn-press w-full py-4 px-4 bg-white border-2 border-indigo-100 rounded-xl text-gray-700 font-bold text-lg shadow-sm hover:bg-indigo-50 hover:border-indigo-300 transition active:scale-95 text-left pl-6";
+        btn.onclick = () => checkAnswer(opt, q, btn);
+        ui.optionsContainer.appendChild(btn);
+    });
+}
+
+function checkAnswer(selected, questionObj, btnElement) {
+    if (gameState.isInputBlocked) return;
+    gameState.isInputBlocked = true; 
+
+    const isCorrect = (selected === questionObj.a);
+    
+    if (isCorrect) {
+        const allBtns = ui.optionsContainer.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        btnElement.classList.remove('bg-white', 'border-indigo-100');
+        btnElement.classList.add('correct-bg');
+
+        gameState.combo++;
+        if(gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+
+        if (gameState.mode === 'normal') {
+            const basePoints = 10;
+            const comboBonus = (gameState.combo - 1) * 5; 
+            gameState.score += (basePoints + comboBonus);
+        } else {
+            ui.score.textContent = gameState.maxCombo;
+        }
+
+        updateScoreUI();
+        triggerComboAnim();
+        
+        if (gameState.mode === 'normal') {
+            pauseTimer();
+            setTimeout(() => {
+                showExplanation(questionObj, false);
+            }, 400);
+        } else {
+            showChallengePopup(gameState.combo + " Combo!", false);
+            setTimeout(() => {
+                handleNextQuestion();
+            }, 800); 
+        }
+
+    } else {
+        gameState.combo = 0;
+        
+        if (gameState.mode === 'normal') {
+            if (gameState.difficulty === 'easy') {
+                gameState.score -= 5;
+                btnElement.classList.remove('bg-white', 'border-indigo-100');
+                btnElement.classList.add('wrong-bg', 'anim-shake', 'btn-disabled');
+                btnElement.disabled = true; 
+                updateScoreUI();
+                gameState.isInputBlocked = false; 
+            } else {
+                gameState.lives--;
+                updateLifeUI();
+                
+                if (gameState.lives <= 0) {
+                     endGame(false);
+                } else {
+                    gameState.score -= 5;
+                    btnElement.classList.remove('bg-white', 'border-indigo-100');
+                    btnElement.classList.add('wrong-bg', 'anim-shake', 'btn-disabled');
+                    btnElement.disabled = true; 
+                    updateScoreUI();
+                    gameState.isInputBlocked = false;
+                }
+            }
+
+        } else {
+            const allBtns = ui.optionsContainer.querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            btnElement.classList.add('wrong-bg', 'anim-shake');
+            updateScoreUI();
+            
+            setTimeout(() => {
+                showExplanation(questionObj, true);
+            }, 500);
+        }
+    }
+}
+
+function updateScoreUI() {
+    if (gameState.mode === 'normal') {
+        ui.score.textContent = gameState.score;
+    } else {
+        ui.score.textContent = gameState.maxCombo;
+    }
+    ui.combo.textContent = gameState.combo;
+    
+    if(gameState.combo > 1) {
+        ui.combo.parentElement.classList.add('anim-combo');
+        setTimeout(() => ui.combo.parentElement.classList.remove('anim-combo'), 300);
+    }
+}
+
+function triggerComboAnim() {
+    const comboEl = document.getElementById('combo-display');
+    comboEl.classList.remove('text-orange-400');
+    comboEl.classList.add('text-red-500', 'scale-125');
+    setTimeout(() => {
+        comboEl.classList.remove('text-red-500', 'scale-125');
+        comboEl.classList.add('text-orange-400');
+    }, 200);
+}
+
+function showExplanation(q, autoClose = false) {
+    screens.explanation.classList.remove('hidden');
+    ui.expCorrect.textContent = q.a;
+    ui.expText.textContent = q.exp;
+    
+    if (autoClose) {
+        ui.expIcon.textContent = "❌";
+        ui.expStatus.textContent = "残念…";
+        ui.expStatus.className = "text-3xl font-black mb-4 tracking-widest text-red-500";
+        ui.btnNextQ.classList.add('hidden'); 
+        
+        setTimeout(() => {
+            handleNextQuestion();
+            ui.btnNextQ.classList.remove('hidden'); 
+        }, 2000);
+    } else {
+        ui.expIcon.textContent = "⭕";
+        ui.expStatus.textContent = "正解！";
+        ui.expStatus.className = "text-3xl font-black mb-4 tracking-widest text-green-600";
+        ui.btnNextQ.classList.remove('hidden');
+    }
+}
+
+function handleNextQuestion() {
+    screens.explanation.classList.add('hidden');
+    ui.challengePopup.classList.add('hidden'); 
+    
+    gameState.currentIndex++;
+    
+    if (gameState.mode === 'normal') {
+        if (gameState.currentIndex < gameState.qCount) {
+            resumeTimer();
+            showQuestion();
+        } else {
+            endGame(true);
+        }
+    } else {
+        showQuestion();
+    }
+}
+
+function endGame(cleared = true) {
+    clearInterval(gameState.timerInterval);
+    const totalTime = ui.timer.textContent;
+    
+    switchScreen('result');
+    ui.homeBtn.classList.add('hidden');
+    ui.resultDate.textContent = getCurrentDateTime();
+    ui.resultRankMsg.classList.add('hidden'); 
+    
+    let rankIn = false;
+    
+    if (gameState.mode === 'normal') {
+        if (cleared) {
+            ui.resultTitle.textContent = "結果発表！";
+            ui.resultIcon.textContent = "🎉";
+            ui.resultMainLabel.textContent = "最終スコア";
+        } else {
+            ui.resultTitle.textContent = "ゲームオーバー...";
+            ui.resultIcon.textContent = "💀";
+            ui.resultMainLabel.textContent = "到達スコア";
+        }
+        
+        ui.resultScore.textContent = gameState.score;
+        ui.resultSubLabel.textContent = "クリアタイム";
+        ui.resultTime.textContent = totalTime + 's';
+        
+        rankIn = saveScoreAutomatically('normal', gameState.score, parseFloat(totalTime));
+        
+    } else {
+        ui.resultMainLabel.textContent = "最大連続正解";
+        ui.resultScore.textContent = gameState.maxCombo + "問";
+        ui.resultSubLabel.textContent = "制限時間";
+        ui.resultTime.textContent = (gameState.timeLimit / 60) + '分';
+        rankIn = saveScoreAutomatically('challenge', gameState.maxCombo, null);
+    }
+    
+    ui.resultMaxCombo.textContent = gameState.maxCombo;
+    if (rankIn) {
+        ui.resultRankMsg.classList.remove('hidden');
+    }
+}
+
+function retryGame() {
+    resetTheme();
+    if (gameState.mode === 'challenge') {
+        showChallengeSettings();
+    } else {
+        switchScreen('start');
+        updateStartButtonState();
+    }
+}
+
+function resetGame() {
+    resetTheme();
+    switchScreen('start');
+}
+
+function switchScreen(id) {
+    Object.values(screens).forEach(s => {
+        if(s) s.classList.add('hidden');
+    });
+    const target = document.getElementById(`${id}-screen`);
+    if(target) target.classList.remove('hidden');
+    if(id === 'start') {
+        document.getElementById('start-screen').classList.add('anim-pop');
+        ui.homeBtn.classList.add('hidden');
+    }
+}
+
+/* --- Versus Mode Logic --- */
+
+function showVersusSettings() {
+    switchScreen('versus-settings');
+    ui.homeBtn.classList.add('hidden');
+}
+
+function setVersusPlayerCount(count) {
+    versusState.playerCount = count;
+    
+    if (count === 2) {
+        ui.vpBtn2.classList.replace('bg-gray-200', 'bg-blue-500');
+        ui.vpBtn2.classList.replace('text-gray-500', 'text-white');
+        ui.vpBtn2.classList.replace('border-gray-300', 'border-blue-700');
+        ui.vpBtn2.classList.add('ring-2', 'ring-blue-300');
+        
+        ui.vpBtn3.classList.replace('bg-blue-500', 'bg-gray-200');
+        ui.vpBtn3.classList.replace('text-white', 'text-gray-500');
+        ui.vpBtn3.classList.replace('border-blue-700', 'border-gray-300');
+        ui.vpBtn3.classList.remove('ring-2', 'ring-blue-300');
+    } else {
+        ui.vpBtn3.classList.replace('bg-gray-200', 'bg-blue-500');
+        ui.vpBtn3.classList.replace('text-gray-500', 'text-white');
+        ui.vpBtn3.classList.replace('border-gray-300', 'border-blue-700');
+        ui.vpBtn3.classList.add('ring-2', 'ring-blue-300');
+        
+        ui.vpBtn2.classList.replace('bg-blue-500', 'bg-gray-200');
+        ui.vpBtn2.classList.replace('text-white', 'text-gray-500');
+        ui.vpBtn2.classList.replace('border-blue-700', 'border-gray-300');
+        ui.vpBtn2.classList.remove('ring-2', 'ring-blue-300');
+    }
+    
+    ui.vsTotalQ5.textContent = `（計${5 * count}問）`;
+    ui.vsTotalQ10.textContent = `（計${10 * count}問）`;
+    ui.vsTotalQ15.textContent = `（計${15 * count}問）`;
+}
+
+function startVersusGame(count) {
+    versusState.isActive = true;
+    versusState.qCountPerPlayer = count;
+    versusState.totalTurns = count * versusState.playerCount;
+    versusState.currentPlayer = versusState.playerCount; 
+    versusState.currentTurn = 0;
+    
+    versusState.p1Stats = { mistakes: 0, totalTime: 0 };
+    versusState.p2Stats = { mistakes: 0, totalTime: 0 };
+    versusState.p3Stats = { mistakes: 0, totalTime: 0 };
+    
+    initializeQuestionDeck();
+    
+    if (versusState.playerCount === 3) {
+        ui.p3Ind.classList.remove('hidden');
+        ui.vResRowP3.classList.remove('hidden');
+    } else {
+        ui.p3Ind.classList.add('hidden');
+        ui.vResRowP3.classList.add('hidden');
+    }
+    
+    ui.homeBtn.classList.remove('hidden');
+    resetTheme();
+    switchScreen('versus-game');
+    nextVersusTurn();
+}
+
+function initializeQuestionDeck() {
+    versusState.questionDeck = [];
+    for(let i=0; i<allQuestions.length; i++) {
+        versusState.questionDeck.push(i);
+    }
+    versusState.questionDeck.sort(() => 0.5 - Math.random());
+}
+
+function getUniqueQuestion() {
+    if (versusState.questionDeck.length === 0) {
+        initializeQuestionDeck();
+    }
+    const idx = versusState.questionDeck.pop();
+    return allQuestions[idx];
+}
+
+function nextVersusTurn() {
+    versusState.currentTurn++;
+    
+    if (versusState.currentTurn > versusState.totalTurns) {
+        calcVersusResult();
+        return;
+    }
+
+    versusState.currentPlayer++;
+    if (versusState.currentPlayer > versusState.playerCount) {
+        versusState.currentPlayer = 1;
+    }
+    
+    versusState.currentQuestion = getUniqueQuestion();
+    
+    if(ui.vTurnInd) {
+        ui.vTurnInd.textContent = `Turn ${versusState.currentTurn}/${versusState.totalTurns}`;
+    }
+
+    updateVersusReadyUI();
+    screens.versusReady.classList.remove('hidden');
+}
+
+function updateVersusReadyUI() {
+    const p = versusState.currentPlayer;
+    ui.vReadyPlayer.textContent = `Player ${p}`;
+    
+    let colorClass = "text-blue-600";
+    if (p === 2) colorClass = "text-rose-600";
+    if (p === 3) colorClass = "text-emerald-600";
+    
+    ui.vReadyPlayer.className = `text-3xl font-black mb-4 ${colorClass}`;
+    
+    updateVersusTheme();
+}
+
+function updateVersusTheme() {
+    const p = versusState.currentPlayer;
+    
+    ui.mainBody.className = "min-h-screen flex items-center justify-center p-4 transition-colors duration-500";
+    ui.header.className = "text-white p-4 text-center shadow-md z-10 relative flex justify-between items-center transition-colors duration-300";
+    
+    if (p === 1) {
+        ui.mainBody.classList.add('bg-blue-100');
+        ui.header.classList.add('bg-blue-600');
+    } else if (p === 2) {
+        ui.mainBody.classList.add('bg-rose-100');
+        ui.header.classList.add('bg-rose-600');
+    } else {
+        ui.mainBody.classList.add('bg-emerald-100');
+        ui.header.classList.add('bg-emerald-600');
+    }
+}
+
+function startVersusQuestion() {
+    screens.versusReady.classList.add('hidden');
+    
+    versusState.isInputBlocked = true;
+    setTimeout(() => {
+        versusState.isInputBlocked = false;
+    }, 500); 
+
+    ui.p1Ind.classList.remove('ring-2', 'ring-blue-400');
+    ui.p1Ind.classList.add('opacity-50');
+    ui.p2Ind.classList.remove('ring-2', 'ring-rose-400');
+    ui.p2Ind.classList.add('opacity-50');
+    ui.p3Ind.classList.remove('ring-2', 'ring-emerald-400');
+    ui.p3Ind.classList.add('opacity-50');
+
+    if(versusState.currentPlayer === 1) {
+        ui.p1Ind.classList.remove('opacity-50');
+        ui.p1Ind.classList.add('ring-2', 'ring-blue-400');
+    } else if (versusState.currentPlayer === 2) {
+        ui.p2Ind.classList.remove('opacity-50');
+        ui.p2Ind.classList.add('ring-2', 'ring-rose-400');
+    } else {
+        ui.p3Ind.classList.remove('opacity-50');
+        ui.p3Ind.classList.add('ring-2', 'ring-emerald-400');
+    }
+
+    const q = versusState.currentQuestion;
+    ui.vQuestion.textContent = q.q;
+    
+    const options = [q.a, ...q.options];
+    const shuffled = options.sort(() => 0.5 - Math.random());
+    
+    ui.vOptions.innerHTML = '';
+    shuffled.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.className = "btn-press w-full py-4 px-4 bg-white/90 border-2 border-gray-100 rounded-xl text-gray-700 font-bold text-lg shadow-sm hover:bg-gray-50 transition active:scale-95 text-left pl-6";
+        btn.onclick = () => checkVersusAnswer(opt, q, btn);
+        ui.vOptions.appendChild(btn);
+    });
+
+    versusState.remainingTime = 10;
+    updateVersusTimeBar();
+    clearInterval(versusState.timer);
+    
+    versusState.turnStartTime = Date.now();
+    startVersusTimer();
+}
+
+function startVersusTimer() {
+    const tickRate = 50; 
+    const decrement = tickRate / 1000;
+    
+    versusState.timer = setInterval(() => {
+        versusState.remainingTime -= decrement;
+        updateVersusTimeBar();
+        
+        if (versusState.remainingTime <= 0) {
+            clearInterval(versusState.timer);
+            handleVersusTimeUp();
+        }
+    }, tickRate);
+}
+
+function updateVersusTimeBar() {
+    const percent = (versusState.remainingTime / 10) * 100;
+    ui.vTimeBar.style.width = `${Math.max(0, percent)}%`;
+    
+    if (percent < 30) ui.vTimeBar.className = "h-full bg-red-500 timer-bar";
+    else if (percent < 60) ui.vTimeBar.className = "h-full bg-yellow-400 timer-bar";
+    else ui.vTimeBar.className = "h-full bg-green-500 timer-bar";
+}
+
+function handleVersusTimeUp() {
+    const p = versusState.currentPlayer;
+    const timeUsed = 10;
+    
+    if (p === 1) {
+        versusState.p1Stats.mistakes++;
+        versusState.p1Stats.totalTime += timeUsed;
+    } else if (p === 2) {
+        versusState.p2Stats.mistakes++;
+        versusState.p2Stats.totalTime += timeUsed;
+    } else {
+        versusState.p3Stats.mistakes++;
+        versusState.p3Stats.totalTime += timeUsed;
+    }
+    
+    showVersusPopup("時間切れ...", "text-red-500");
+    setTimeout(nextVersusTurn, 1000);
+}
+
+function checkVersusAnswer(selected, q, btn) {
+    if (versusState.isInputBlocked) return;
+    versusState.isInputBlocked = true; 
+
+    clearInterval(versusState.timer);
+    
+    const timeUsed = (Date.now() - versusState.turnStartTime) / 1000;
+    const p = versusState.currentPlayer;
+    
+    if (p === 1) versusState.p1Stats.totalTime += timeUsed;
+    else if (p === 2) versusState.p2Stats.totalTime += timeUsed;
+    else versusState.p3Stats.totalTime += timeUsed;
+
+    if (selected === q.a) {
+        btn.classList.add('correct-bg');
+        showVersusPopup("正解！", "text-green-500");
+    } else {
+        btn.classList.add('wrong-bg', 'anim-shake');
+        Array.from(ui.vOptions.children).forEach(b => {
+            if(b.textContent === q.a) b.classList.add('correct-bg');
+        });
+        
+        if (p === 1) versusState.p1Stats.mistakes++;
+        else if (p === 2) versusState.p2Stats.mistakes++;
+        else versusState.p3Stats.mistakes++;
+        
+        showVersusPopup("不正解...", "text-red-500");
+    }
+    
+    setTimeout(nextVersusTurn, 1000);
+}
+
+function showVersusPopup(text, colorClass) {
+    ui.vPopupText.textContent = text;
+    ui.vPopupText.className = `inline-block text-4xl font-black bg-white/95 px-8 py-4 rounded-3xl shadow-xl border-4 border-gray-100 anim-pop ${colorClass}`;
+    ui.vPopup.classList.remove('hidden');
+    setTimeout(() => ui.vPopup.classList.add('hidden'), 900);
+}
+
+function calcVersusResult() {
+    const players = [
+        { id: 1, stats: versusState.p1Stats, name: "Player 1", color: "text-blue-600" },
+        { id: 2, stats: versusState.p2Stats, name: "Player 2", color: "text-rose-600" }
+    ];
+    if (versusState.playerCount === 3) {
+        players.push({ id: 3, stats: versusState.p3Stats, name: "Player 3", color: "text-emerald-600" });
+    }
+    
+    players.sort((a, b) => {
+        if (a.stats.mistakes !== b.stats.mistakes) {
+            return a.stats.mistakes - b.stats.mistakes;
+        }
+        return a.stats.totalTime - b.stats.totalTime;
+    });
+    
+    const winner = players[0];
+    
+    ui.vWinner.textContent = winner.name;
+    ui.vWinner.className = `text-4xl font-black mb-4 ${winner.color}`;
+    ui.vResultDate.textContent = getCurrentDateTime();
+    
+    const runnerUp = players[1];
+    let reason = "";
+    if (winner.stats.mistakes < runnerUp.stats.mistakes) {
+        reason = `ミスが少なかった (1位: ${winner.stats.mistakes}回)`;
+    } else {
+        reason = `ミス同数、タイムが速かった (1位: ${winner.stats.totalTime.toFixed(1)}s)`;
+    }
+    ui.vWinReason.textContent = reason;
+    
+    ui.vResP1Mistake.textContent = versusState.p1Stats.mistakes + "回";
+    ui.vResP1Time.textContent = versusState.p1Stats.totalTime.toFixed(2) + "s";
+    ui.vResP2Mistake.textContent = versusState.p2Stats.mistakes + "回";
+    ui.vResP2Time.textContent = versusState.p2Stats.totalTime.toFixed(2) + "s";
+    
+    if (versusState.playerCount === 3) {
+        ui.vResP3Mistake.textContent = versusState.p3Stats.mistakes + "回";
+        ui.vResP3Time.textContent = versusState.p3Stats.totalTime.toFixed(2) + "s";
+    }
+    
+    switchScreen('versus-result');
+    ui.homeBtn.classList.add('hidden');
+}
+
+function resetTheme() {
+    ui.mainBody.className = "min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-400 to-indigo-500 p-4 transition-colors duration-500";
+    ui.header.className = "bg-indigo-600 text-white p-4 text-center shadow-md z-10 relative flex justify-between items-center transition-colors duration-300";
+}
+
+/* --- Ranking Logic --- */
+const STORAGE_KEY_SCORE = 'scienceQuiz_sound_ranking_score'; 
+const STORAGE_KEY_CHALLENGE = 'scienceQuiz_sound_ranking_challenge'; 
+
+function getRankings(key) {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : {};
+}
+
+function saveRankingData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+let currentRankingType = 'normal'; 
+
+function saveScoreAutomatically(mode, score, time) {
+    let key, storageKey;
+    const name = "あなた";
+    
+    if (mode === 'normal') {
+        key = gameState.qCount.toString();
+        storageKey = STORAGE_KEY_SCORE;
+        
+        const rankings = getRankings(storageKey);
+        if (!rankings[key]) rankings[key] = [];
+        
+        rankings[key].push({ 
+            name: name, 
+            score: score, 
+            time: time,
+            date: new Date().toLocaleDateString() 
+        });
+        
+        rankings[key].sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return a.time - b.time;
+        });
+        
+        const isTop5 = rankings[key].findIndex(r => r.score === score && r.time === time) < 5;
+        
+        rankings[key] = rankings[key].slice(0, 5);
+        saveRankingData(storageKey, rankings);
+        
+        return isTop5;
+    } else {
+        key = (gameState.timeLimit / 60) + "min";
+        storageKey = STORAGE_KEY_CHALLENGE;
+        
+        const rankings = getRankings(storageKey);
+        if (!rankings[key]) rankings[key] = [];
+        
+        rankings[key].push({
+            name: name,
+            score: score, 
+            date: new Date().toLocaleDateString()
+        });
+        
+        rankings[key].sort((a, b) => b.score - a.score);
+        
+        const isTop3 = rankings[key].findIndex(r => r.score === score) < 3;
+        
+        rankings[key] = rankings[key].slice(0, 3);
+        saveRankingData(storageKey, rankings);
+        
+        return isTop3;
+    }
+}
+
+function showRanking() {
+    if(gameState.mode === 'challenge') currentRankingType = 'challenge';
+    else currentRankingType = 'normal';
+    
+    screens.ranking.classList.remove('hidden');
+    switchRankingTab(currentRankingType);
+}
+
+function switchRankingTab(type) {
+    currentRankingType = type;
+    ui.rankTabNormal.className = type === 'normal' ? "px-4 py-1 rounded-full font-bold text-sm bg-indigo-600 text-white" : "px-4 py-1 rounded-full font-bold text-sm bg-gray-200 text-gray-500";
+    ui.rankTabChallenge.className = type === 'challenge' ? "px-4 py-1 rounded-full font-bold text-sm bg-pink-600 text-white" : "px-4 py-1 rounded-full font-bold text-sm bg-gray-200 text-gray-500";
+    
+    const tabsContainer = document.getElementById('ranking-tabs');
+    tabsContainer.innerHTML = '';
+    const list = document.getElementById('ranking-list');
+    list.innerHTML = '';
+    
+    if (type === 'normal') {
+        ui.rankHeader.innerHTML = `
+            <th class="pb-2 pl-2 w-10">順位</th>
+            <th class="pb-2">名前</th>
+            <th class="pb-2 text-right">スコア</th>
+            <th class="pb-2 text-right pr-2 text-[10px] w-16">タイム</th>
+        `;
+        
+        [5, 10, 15, 20, 25, 30].forEach((count) => {
+            createTabBtn(count + "問", () => renderRankingListNormal(count), count === gameState.qCount);
+        });
+        renderRankingListNormal(gameState.qCount);
+    } else {
+        ui.rankHeader.innerHTML = `
+            <th class="pb-2 pl-2 w-10">順位</th>
+            <th class="pb-2">名前</th>
+            <th class="pb-2 text-right pr-4">連続正解数</th>
+        `;
+        
+        ["1min", "2min", "3min"].forEach((key) => {
+            const label = key.replace("min", "分");
+            const currentKey = (gameState.timeLimit / 60) + "min";
+            createTabBtn(label, () => renderRankingListChallenge(key), key === currentKey && gameState.mode === 'challenge');
+        });
+        let defaultKey = "1min";
+        if(gameState.mode === 'challenge' && gameState.timeLimit > 0) defaultKey = (gameState.timeLimit / 60) + "min";
+        renderRankingListChallenge(defaultKey);
+    }
+}
+
+function createTabBtn(text, onClick, isActive) {
+    const btn = document.createElement('button');
+    btn.textContent = text;
+    btn.className = `flex-shrink-0 px-4 py-2 rounded-full font-bold text-sm border ${isActive ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-500 border-gray-300'}`;
+    
+    btn.onclick = () => {
+        Array.from(document.getElementById('ranking-tabs').children).forEach(c => {
+            c.className = 'flex-shrink-0 px-4 py-2 rounded-full font-bold text-sm border bg-white text-gray-500 border-gray-300';
+        });
+        btn.className = 'flex-shrink-0 px-4 py-2 rounded-full font-bold text-sm border bg-blue-600 text-white border-blue-600';
+        onClick();
+    };
+    document.getElementById('ranking-tabs').appendChild(btn);
+}
+
+function renderRankingListNormal(count) {
+    const list = document.getElementById('ranking-list');
+    const noMsg = document.getElementById('no-rank-msg');
+    list.innerHTML = '';
+    
+    const rankings = getRankings(STORAGE_KEY_SCORE);
+    const data = rankings[count.toString()] || [];
+    
+    if (data.length === 0) {
+        noMsg.classList.remove('hidden');
+    } else {
+        noMsg.classList.add('hidden');
+        data.forEach((entry, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = "border-b border-gray-100 last:border-0";
+            let medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : idx + 1;
+            tr.innerHTML = `
+                <td class="py-3 pl-2 font-bold text-gray-600 w-10 text-center">${medal}</td>
+                <td class="py-3 font-bold text-gray-800 text-sm truncate max-w-[120px]">${entry.name}</td>
+                <td class="py-3 text-right font-black text-indigo-600">${entry.score}pt</td>
+                <td class="py-3 pr-2 text-right font-mono text-gray-400 text-xs w-16">(${entry.time.toFixed(1)}s)</td>
+            `;
+            list.appendChild(tr);
+        });
+    }
+}
+
+function renderRankingListChallenge(key) {
+    const list = document.getElementById('ranking-list');
+    const noMsg = document.getElementById('no-rank-msg');
+    list.innerHTML = '';
+    
+    const rankings = getRankings(STORAGE_KEY_CHALLENGE);
+    const data = rankings[key] || [];
+    
+    if (data.length === 0) {
+        noMsg.classList.remove('hidden');
+    } else {
+        noMsg.classList.add('hidden');
+        data.forEach((entry, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = "border-b border-gray-100 last:border-0";
+            let medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : idx + 1;
+            tr.innerHTML = `
+                <td class="py-3 pl-2 font-bold text-gray-600 w-10 text-center">${medal}</td>
+                <td class="py-3 font-bold text-gray-800 text-sm truncate max-w-[120px]">${entry.name}</td>
+                <td class="py-3 text-right font-black text-pink-600 pr-4">${entry.score}問</td>
+            `;
+            list.appendChild(tr);
+        });
+    }
+}
+
+function closeRanking() {
+    screens.ranking.classList.add('hidden');
+}
+
+function toggleRedSheet() {
+    const isActive = ui.redSheetToggle.checked;
+    const container = ui.studyList;
+    if(isActive) {
+        container.classList.add('red-sheet-active');
+    } else {
+        container.classList.remove('red-sheet-active');
+        container.querySelectorAll('.revealed').forEach(el => el.classList.remove('revealed'));
+    }
+}
+
+function showStudyMode() {
+    ui.studyList.innerHTML = '';
+    
+    allQuestions.forEach((q, index) => {
+        const item = document.createElement('div');
+        item.className = "bg-white p-4 rounded-xl border border-gray-200 shadow-sm";
+        item.innerHTML = `
+            <div class="flex gap-2 items-start mb-2">
+                <span class="bg-indigo-600 text-white text-xs font-bold px-2 py-1 rounded">Q${index + 1}</span>
+                <p class="font-bold text-gray-800 flex-grow text-sm">${q.q}</p>
+            </div>
+            <div class="pl-0 md:pl-8 space-y-2">
+                <div class="flex items-start gap-2">
+                    <span class="text-xs font-bold text-gray-400 mt-1 min-w-[30px]">答え</span>
+                    <span class="text-lg answer-text" onclick="this.classList.toggle('revealed')">${q.a}</span>
+                </div>
+                <div class="flex items-start gap-2 bg-gray-50 p-2 rounded-lg">
+                    <span class="text-xs font-bold text-gray-400 mt-0.5 min-w-[30px]">解説</span>
+                    <p class="text-xs text-gray-600 leading-relaxed exp-text-target" onclick="this.classList.toggle('revealed')">${q.exp}</p>
+                </div>
+            </div>
+        `;
+        ui.studyList.appendChild(item);
+    });
+
+    switchScreen('study');
+    ui.redSheetToggle.checked = true;
+    toggleRedSheet();
+}
+
+// Start
+init();
+
+</script>
+</body>
+</html>
